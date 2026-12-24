@@ -122,7 +122,19 @@ $('regBody').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.name)}</td><td>$
   }
 }
 function showTab(id,btn){document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');if(id==='registrations')loadRegistrations()}
-function logout(){localStorage.removeItem('cc_admin_token');adminToken='';location.reload()}
+async function logout() {
+  const token = adminToken;
+  if (!token) return;
+  localStorage.removeItem('cc_admin_token');
+  adminToken = '';
+  try {
+    await api('/api/admin/logout', {method: 'POST', headers: {'x-admin-token': token}});
+  } catch {
+    // Local sign-out still works offline. Server sessions expire independently.
+  } finally {
+    location.reload();
+  }
+}
 loadEvents();if(adminToken)showDashboard();
 $('modal').addEventListener('keydown', event => {
   if (event.key === 'Escape') return closeModal();
