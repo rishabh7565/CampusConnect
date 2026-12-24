@@ -1,0 +1,51 @@
+const {test, before, after, beforeEach} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {once} = require('node:events');
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'campus-test-'));
+process.env.CAMPUS_DB = path.join(dir, 'db.json');
+process.env.CAMPUS_ADMIN_USER = 'tester';
+process.env.CAMPUS_ADMIN_PASSWORD = 'local-test-only';
+const app = require('./server');
+let server, base;
+
+before(async () => {
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  base = 'http://127.0.0.1:' + server.address().port + '/api';
+});
+beforeEach(() => {
+  fs.writeFileSync(process.env.CAMPUS_DB, JSON.stringify({events: [], registrations: []}));
+});
+after(() => {
+  server?.close();
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+
+async function request(route, method = 'GET', body, token = '') {
+  const response = await fetch(base + route, {
+    method, headers: {'Content-Type': 'application/json', 'x-admin-token': token},
+    body: JSON.stringify(body)
+  });
+  return {status: response.status, data: await response.json()};
+}
+
+async function login() {
+  const result = await request('/admin/login', 'POST', {
+    username: 'tester', password: 'local-test-only'
+  });
+  assert.equal(result.status, 200);
+  return result.data.token;
+}
+
+test('logging out one session leaves the other active', async () => {
+  const first = await login(), second = await login();
+  assert.notEqual(first, second);
+  assert.equal((await request('/admin/logout', 'POST', {}, first)).status, 200);
+  assert.equal((await request('/admin/registrations', 'GET', undefined, first)).status, 401);
+  assert.equal((await request('/admin/registrations', 'GET', undefined, second)).status, 200);
+});
+
