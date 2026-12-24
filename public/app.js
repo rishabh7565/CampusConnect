@@ -1,7 +1,14 @@
 let adminToken = localStorage.getItem('cc_admin_token') || '';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
-async function api(url, opts={}){const r=await fetch(url,{headers:{'Content-Type':'application/json',...(opts.headers||{})},...opts});const d=await r.json();if(!r.ok)throw new Error(d.error||'Something went wrong');return d}
+async function api(url, opts = {}) {
+  const headers = new Headers(opts.headers);
+  if (opts.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const response = await fetch(url, {...opts, headers});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Something went wrong');
+  return data;
+}
 function dateFmt(d){return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
 async function loadEvents(){try{const q=encodeURIComponent($('search').value);const c=encodeURIComponent($('category').value);const events=await api(`/api/events?q=${q}&category=${c}`);$('eventGrid').innerHTML=events.length?events.map(e=>`<article class="event-card"><span class="tag">${esc(e.category)}</span><h3>${esc(e.name)}</h3><p class="desc">${esc(e.description)}</p><div class="meta">📅 ${dateFmt(e.date)} • ${esc(e.time)}<br>📍 ${esc(e.venue)}</div><button class="btn primary" onclick="openRegistration(${e.id})">Register Now</button></article>`).join(''):`<div class="panel"><p>No events found.</p></div>`;const featured=events.find(e=>e.featured)||events[0];if(featured){$('heroTitle').textContent=featured.name;$('heroMeta').textContent=`${dateFmt(featured.date)} • ${featured.venue}`}}catch(e){$('eventGrid').innerHTML='<p>Unable to load events.</p>'}}
 async function openRegistration(id){const e=await api('/api/events/'+id);$('regEventId').value=e.id;$('modalTitle').textContent=e.name;$('regMsg').textContent='';$('modal').classList.remove('hidden')}
