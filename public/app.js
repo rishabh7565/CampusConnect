@@ -91,3 +91,16 @@ $('regBody').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.name)}</td><td>$
 function showTab(id,btn){document.querySelectorAll('.tab-panel').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');if(id==='registrations')loadRegistrations()}
 function logout(){localStorage.removeItem('cc_admin_token');adminToken='';location.reload()}
 loadEvents();if(adminToken)showDashboard();
+$('modal').addEventListener('keydown', event => {
+  if (event.key === 'Escape') return closeModal();
+  if (event.key !== 'Tab') return;
+  const controls = $('modal').querySelectorAll('button:enabled,input:enabled:not([type=hidden])');
+  const first = controls[0], last = controls[controls.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
