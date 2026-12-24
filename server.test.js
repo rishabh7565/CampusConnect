@@ -88,3 +88,16 @@ test('normalize emails only within the same event', async () => {
   assert.equal((await submit({eventId: 2})).status, 201);
 });
 
+test('roster tracks event edits and deletion', async () => {
+  const token = await login();
+  await request('/admin/events', 'POST', event, token);
+  await request('/registrations', 'POST', contact);
+  const route = '/admin/events/1';
+  const roster = () => request('/admin/registrations?eventId=1', 'GET', undefined, token);
+  assert.equal((await request(route, 'PUT', {...event, name: 'Updated'}, token)).status, 200);
+  assert.equal((await roster()).data[0].eventName, 'Updated');
+  assert.equal((await request(route, 'DELETE', undefined, token)).status, 200);
+  assert.deepEqual((await roster()).data, []);
+  assert.equal((await request('/events/1')).status, 404);
+});
+
