@@ -56,7 +56,33 @@ function closeModal() {
   $('modal').classList.add('hidden');
   registrationTrigger?.focus();
 }
-$('regForm').addEventListener('submit',async ev=>{ev.preventDefault();try{await api('/api/registrations',{method:'POST',body:JSON.stringify({eventId:Number($('regEventId').value),name:$('regName').value,email:$('regEmail').value,collegeYear:$('regCollege').value,phone:$('regPhone').value})});$('regMsg').style.color='#218838';$('regMsg').textContent='Registered successfully! 🎉';ev.target.reset();}catch(e){$('regMsg').style.color='#d33';$('regMsg').textContent=e.message}});
+$('regForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type=submit]');
+  if (button.disabled) return;
+  const id = $('regEventId').value;
+  button.disabled = true;
+  try {
+    const body = {
+      eventId: Number(id), name: $('regName').value.trim(),
+      email: $('regEmail').value.trim(), collegeYear: $('regCollege').value.trim(),
+      phone: $('regPhone').value.trim()
+    };
+    await api('/api/registrations', {method: 'POST', body: JSON.stringify(body)});
+    if (id !== $('regEventId').value) return;
+    $('regMsg').style.color = '#186930';
+    $('regMsg').textContent = 'Registered successfully!';
+    form.reset();
+    if (adminToken) loadRegistrations();
+  } catch (error) {
+    if (id !== $('regEventId').value) return;
+    $('regMsg').style.color = '#b42318';
+    $('regMsg').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 async function login(){try{const d=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPass').value})});adminToken=d.token;localStorage.setItem('cc_admin_token',adminToken);showDashboard()}catch(e){$('loginMsg').textContent=e.message}}
 function showDashboard(){$('loginBox').classList.add('hidden');$('dashboard').classList.remove('hidden');loadAdminEvents();loadRegistrations();}
 let editableEvents = new Map();
