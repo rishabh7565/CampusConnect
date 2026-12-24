@@ -72,3 +72,19 @@ test('same-day agenda uses local time and supports venue search', async () => {
   assert.deepEqual((await request('/events?q=missing')).data, []);
 });
 
+const contact = {name: 'Alex', phone: '1234567890', email: 'alex@example.org',
+  collegeYear: 'Year 2', eventId: 1};
+
+test('normalize emails only within the same event', async () => {
+  const token = await login();
+  for (const name of ['First', 'Second']) {
+    await request('/admin/events', 'POST', {...event, name}, token);
+  }
+  const submit = changes => request('/registrations', 'POST', {...contact, ...changes});
+  assert.equal((await submit({phone: 'abc'})).status, 400);
+  assert.equal((await submit({email: 'invalid'})).status, 400);
+  assert.equal((await submit({})).status, 201);
+  assert.equal((await submit({email: ' ALEX@example.org '})).status, 409);
+  assert.equal((await submit({eventId: 2})).status, 201);
+});
+
