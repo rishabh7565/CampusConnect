@@ -49,3 +49,16 @@ test('logging out one session leaves the other active', async () => {
   assert.equal((await request('/admin/registrations', 'GET', undefined, second)).status, 200);
 });
 
+const event = {name: 'Robotics', category: 'Tech', date: '2028-02-29',
+  time: '10:00 AM', venue: 'Hall A', description: 'Bring a robot'};
+
+test('invalid inputs do not mutate the event list', async () => {
+  const token = await login();
+  for (const invalid of [{date: '2027-02-29'}, {time: '25:00'}, {name: ' '}, {featured: 'false'}]) {
+    const result = await request('/admin/events', 'POST', {...event, ...invalid}, token);
+    assert.equal(result.status, 400);
+  }
+  assert.deepEqual((await request('/events')).data, []);
+  assert.equal((await request('/admin/events', 'POST', event, token)).status, 201);
+});
+
