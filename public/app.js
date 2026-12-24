@@ -36,8 +36,26 @@ $('eventGrid').innerHTML=events.length?events.map(e=>`<article class="event-card
     $('eventGrid').textContent = error.message;
   }
 }
-async function openRegistration(id){const e=await api('/api/events/'+id);$('regEventId').value=e.id;$('modalTitle').textContent=e.name;$('regMsg').textContent='';$('modal').classList.remove('hidden')}
-function closeModal(){$('modal').classList.add('hidden')}
+let registrationTrigger;
+async function openRegistration(id) {
+  const trigger = document.activeElement;
+  try {
+    const event = await api('/api/events/' + id);
+    registrationTrigger = trigger;
+    $('regForm').reset();
+    $('regEventId').value = event.id;
+    $('modalTitle').textContent = event.name;
+    $('regMsg').textContent = '';
+    $('modal').classList.remove('hidden');
+    $('regName').focus();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+function closeModal() {
+  $('modal').classList.add('hidden');
+  registrationTrigger?.focus();
+}
 $('regForm').addEventListener('submit',async ev=>{ev.preventDefault();try{await api('/api/registrations',{method:'POST',body:JSON.stringify({eventId:Number($('regEventId').value),name:$('regName').value,email:$('regEmail').value,collegeYear:$('regCollege').value,phone:$('regPhone').value})});$('regMsg').style.color='#218838';$('regMsg').textContent='Registered successfully! 🎉';ev.target.reset();}catch(e){$('regMsg').style.color='#d33';$('regMsg').textContent=e.message}});
 async function login(){try{const d=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPass').value})});adminToken=d.token;localStorage.setItem('cc_admin_token',adminToken);showDashboard()}catch(e){$('loginMsg').textContent=e.message}}
 function showDashboard(){$('loginBox').classList.add('hidden');$('dashboard').classList.remove('hidden');loadAdminEvents();loadRegistrations();}
