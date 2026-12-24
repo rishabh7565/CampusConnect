@@ -4,8 +4,19 @@ const esc = s => String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 async function api(url, opts = {}) {
   const headers = new Headers(opts.headers);
   if (opts.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  const response = await fetch(url, {...opts, headers});
-  const data = await response.json();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  let response, data;
+  try {
+    response = await fetch(url, {...opts, headers, signal: controller.signal});
+    data = await response.json();
+  } catch (err) {
+    if (err.name === 'AbortError') throw new Error('Request timed out. Check the latest data before retrying.');
+    if (err instanceof SyntaxError) throw new Error('Unexpected reply from the server.');
+    throw new Error('Cannot reach CampusConnect. Check your connection.');
+  } finally {
+    clearTimeout(timeout);
+  }
   if (!response.ok) throw new Error(data.error || 'Something went wrong');
   return data;
 }
