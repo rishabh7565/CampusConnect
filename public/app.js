@@ -92,8 +92,15 @@ function editById(id) {
 async function loadAdminEvents(){try{const events=await api('/api/events');editableEvents = new Map(events.map(event => [event.id, event]));$('adminEvents').innerHTML=events.map(e=>`<div class="admin-event"><div><h4>${esc(e.name)} ${e.featured?'⭐':''}</h4><small>${esc(e.category)} • ${dateFmt(e.date)} • ${esc(e.venue)}</small></div><div class="actions"><button class="btn ghost" onclick='editById(${Number(e.id)})'>Edit</button><button class="btn danger" onclick="deleteEvent(${e.id})">Delete</button></div></div>`).join('')}catch(e){if(e.message==='Unauthorized')logout()}}
 function editEvent(e){$('eventId').value=e.id;$('eventName').value=e.name;$('eventCategory').value=e.category;$('eventDate').value=e.date;$('eventTime').value=e.time;$('eventVenue').value=e.venue;$('eventDescription').value=e.description;$('eventFeatured').checked=e.featured;$('formTitle').textContent='Edit Event';scrollTo({top:$('manage').offsetTop-80,behavior:'smooth'})}
 function resetForm(){$('eventForm').reset();$('eventId').value='';$('formTitle').textContent='Add Event'}
-$('eventForm').addEventListener('submit',async ev=>{ev.preventDefault();const id=$('eventId').value;const data={name:$('eventName').value,category:$('eventCategory').value,date:$('eventDate').value,time:$('eventTime').value,venue:$('eventVenue').value,description:$('eventDescription').value,featured:$('eventFeatured').checked};try{await api(id?'/api/admin/events/'+id:'/api/admin/events',{method:id?'PUT':'POST',headers:{'x-admin-token':adminToken},body:JSON.stringify(data)});resetForm();loadAdminEvents();loadEvents()}catch(e){alert(e.message)}});
-async function deleteEvent(id){if(!confirm('Delete this event and its registrations?'))return;try{await api('/api/admin/events/'+id,{method:'DELETE',headers:{'x-admin-token':adminToken}});loadAdminEvents();loadRegistrations();loadEvents()}catch(e){alert(e.message)}}
+$('eventForm').addEventListener('submit',async ev=>{ev.preventDefault();const id=$('eventId').value;const data={name:$('eventName').value,category:$('eventCategory').value,date:$('eventDate').value,time:$('eventTime').value,venue:$('eventVenue').value,description:$('eventDescription').value,featured:$('eventFeatured').checked};try{await api(id?'/api/admin/events/'+id:'/api/admin/events',{method:id?'PUT':'POST',headers:{'x-admin-token':adminToken},body:JSON.stringify(data)});resetForm();
+  loadAdminEvents();
+  loadRegistrations();
+  loadEvents()}catch(e){alert(e.message)}});
+async function deleteEvent(id){if(!confirm('Delete this event and its registrations?'))return;try{await api('/api/admin/events/'+id,{method:'DELETE',headers:{'x-admin-token':adminToken}});
+  if (String(id) === $('eventId').value) resetForm();
+  loadAdminEvents();
+  loadRegistrations();
+  loadEvents()}catch(e){alert(e.message)}}
 let rosterVersion = 0;
 async function loadRegistrations(){
   if (!adminToken) return;
