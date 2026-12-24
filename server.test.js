@@ -62,3 +62,13 @@ test('invalid inputs do not mutate the event list', async () => {
   assert.equal((await request('/admin/events', 'POST', event, token)).status, 201);
 });
 
+test('same-day agenda uses local time and supports venue search', async () => {
+  const token = await login();
+  for (const time of ['15:00', '12:00 PM', '12:00 AM', '9:00 AM']) {
+    await request('/admin/events', 'POST', {...event, time}, token);
+  }
+  const result = await request('/events?q=hall&category=tech');
+  assert.deepEqual(result.data.map(row => row.time), ['12:00 AM', '9:00 AM', '12:00 PM', '15:00']);
+  assert.deepEqual((await request('/events?q=missing')).data, []);
+});
+
