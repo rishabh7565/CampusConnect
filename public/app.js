@@ -21,7 +21,21 @@ async function api(url, opts = {}) {
   return data;
 }
 function dateFmt(d){return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
-async function loadEvents(){try{const q=encodeURIComponent($('search').value);const c=encodeURIComponent($('category').value);const events=await api(`/api/events?q=${q}&category=${c}`);$('eventGrid').innerHTML=events.length?events.map(e=>`<article class="event-card"><span class="tag">${esc(e.category)}</span><h3>${esc(e.name)}</h3><p class="desc">${esc(e.description)}</p><div class="meta">📅 ${dateFmt(e.date)} • ${esc(e.time)}<br>📍 ${esc(e.venue)}</div><button class="btn primary" onclick="openRegistration(${e.id})">Register Now</button></article>`).join(''):`<div class="panel"><p>No events found.</p></div>`;const featured=events.find(e=>e.featured)||events[0];if(featured){$('heroTitle').textContent=featured.name;$('heroMeta').textContent=`${dateFmt(featured.date)} • ${featured.venue}`}}catch(e){$('eventGrid').innerHTML='<p>Unable to load events.</p>'}}
+let eventVersion = 0;
+async function loadEvents(){
+  const version = ++eventVersion;
+  try {const q=encodeURIComponent($('search').value);const c=encodeURIComponent($('category').value);const events=await api(`/api/events?q=${q}&category=${c}`);
+if (version !== eventVersion) return;
+$('eventGrid').innerHTML=events.length?events.map(e=>`<article class="event-card"><span class="tag">${esc(e.category)}</span><h3>${esc(e.name)}</h3><p class="desc">${esc(e.description)}</p><div class="meta">📅 ${dateFmt(e.date)} • ${esc(e.time)}<br>📍 ${esc(e.venue)}</div><button class="btn primary" onclick="openRegistration(${e.id})">Register Now</button></article>`).join(''):`<div class="panel"><p>No events found.</p></div>`;const featured=events.find(e=>e.featured)||events[0];if(featured){$('heroTitle').textContent=featured.name;$('heroMeta').textContent=`${dateFmt(featured.date)} • ${featured.venue}`}
+    else {
+      $('heroTitle').textContent = 'No matching events';
+      $('heroMeta').textContent = 'Try a different search or category.';
+    }
+  } catch (error) {
+    if (version !== eventVersion) return;
+    $('eventGrid').textContent = error.message;
+  }
+}
 async function openRegistration(id){const e=await api('/api/events/'+id);$('regEventId').value=e.id;$('modalTitle').textContent=e.name;$('regMsg').textContent='';$('modal').classList.remove('hidden')}
 function closeModal(){$('modal').classList.add('hidden')}
 $('regForm').addEventListener('submit',async ev=>{ev.preventDefault();try{await api('/api/registrations',{method:'POST',body:JSON.stringify({eventId:Number($('regEventId').value),name:$('regName').value,email:$('regEmail').value,collegeYear:$('regCollege').value,phone:$('regPhone').value})});$('regMsg').style.color='#218838';$('regMsg').textContent='Registered successfully! 🎉';ev.target.reset();}catch(e){$('regMsg').style.color='#d33';$('regMsg').textContent=e.message}});
