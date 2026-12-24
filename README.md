@@ -1,6 +1,6 @@
 # CampusConnect — College Club Event Management Website
 
-A complete recruitment-task project built with Node.js, Express, HTML, CSS and vanilla JavaScript. Data is persisted in `data/db.json`, so no database setup is required.
+A complete recruitment-task project built with Node.js, Express, HTML, CSS and vanilla JavaScript. Data is persisted in `data/runtime.json`, so no database setup is required.
 
 ## Features
 - Responsive student-facing Home and Events pages
@@ -27,7 +27,7 @@ A complete recruitment-task project built with Node.js, Express, HTML, CSS and v
 
 ## Admin setup
 
-Set CAMPUS_ADMIN_PASSWORD before starting the server. There is no default password.
+Set CAMPUS_ADMIN_PASSWORD before starting the server. Use a unique random value of at least 16 characters. Shorter passwords disable login. Refreshing the page signs you out of the interface.
 The default username is admin. In PowerShell 7, use the following to avoid putting
 a password literal in shell history.
 
@@ -47,7 +47,7 @@ Sign out revokes the current session when online. Tokens otherwise expire after 
 
 ## Storage and recovery
 
-The default database is data/db.json. To work on a copy, set CAMPUS_DB to
+On first start the server copies data/db.json into the ignored data/runtime.json. Keep the tracked seed free of real student data. If upgrading an existing installation, preserve your live data outside the repository and point CAMPUS_DB to it. To work on a copy, set CAMPUS_DB to
 an existing JSON file with arrays named events and registrations. Stop the
 server before copying or restoring the file. Writes use a temporary sibling
 then rename, so the folder must be writable. Run a single server process.

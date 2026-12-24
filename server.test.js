@@ -8,7 +8,7 @@ const {once} = require('node:events');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'campus-test-'));
 process.env.CAMPUS_DB = path.join(dir, 'db.json');
 process.env.CAMPUS_ADMIN_USER = 'tester';
-process.env.CAMPUS_ADMIN_PASSWORD = 'local-test-only';
+process.env.CAMPUS_ADMIN_PASSWORD = require('node:crypto').randomBytes(24).toString('hex');
 const app = require('./server');
 let server, base;
 
@@ -35,7 +35,7 @@ async function request(route, method = 'GET', body, token = '') {
 
 async function login() {
   const result = await request('/admin/login', 'POST', {
-    username: 'tester', password: 'local-test-only'
+    username: 'tester', password: process.env.CAMPUS_ADMIN_PASSWORD
   });
   assert.equal(result.status, 200);
   return result.data.token;
@@ -101,3 +101,21 @@ test('roster tracks event edits and deletion', async () => {
   assert.equal((await request('/events/1')).status, 404);
 });
 
+
+test('no embedded login, no inline JS, no weak admin configuration', async () => {
+  const page = await fetch(base.slice(0,-4) + '/');
+  assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(page.headers.get('x-powered-by'), null);
+  assert.doesNotMatch(await page.text(), /Demo credentials| on\w+=/i);
+  const saved = process.env.CAMPUS_ADMIN_PASSWORD;
+  try {
+    process.env.CAMPUS_ADMIN_PASSWORD = 'short';
+    assert.equal((await request('/admin/login', 'POST', {})).status, 503);
+  } finally { process.env.CAMPUS_ADMIN_PASSWORD = saved; }
+});
+
+test('repeated sign-in attempts are limited', async () => {
+  let result;
+  for (let i = 0; i < 16; i++) result = await request('/admin/login', 'POST', {});
+  assert.equal(result.status, 429);
+});

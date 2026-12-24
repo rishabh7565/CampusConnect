@@ -1,4 +1,5 @@
-let adminToken = localStorage.getItem('cc_admin_token') || '';
+let adminToken = '';
+try { localStorage.removeItem('cc_admin_token'); } catch { /* storage disabled */ }
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 async function api(url, opts = {}) {
@@ -26,7 +27,7 @@ async function loadEvents(){
   const version = ++eventVersion;
   try {const q=encodeURIComponent($('search').value);const c=encodeURIComponent($('category').value);const events=await api(`/api/events?q=${q}&category=${c}`);
 if (version !== eventVersion) return;
-$('eventGrid').innerHTML=events.length?events.map(e=>`<article class="event-card"><span class="tag">${esc(e.category)}</span><h3>${esc(e.name)}</h3><p class="desc">${esc(e.description)}</p><div class="meta">📅 ${dateFmt(e.date)} • ${esc(e.time)}<br>📍 ${esc(e.venue)}</div><button class="btn primary" onclick="openRegistration(${e.id})">Register Now</button></article>`).join(''):`<div class="panel"><p>No events found.</p></div>`;const featured=events.find(e=>e.featured)||events[0];if(featured){$('heroTitle').textContent=featured.name;$('heroMeta').textContent=`${dateFmt(featured.date)} • ${featured.venue}`}
+$('eventGrid').innerHTML=events.length?events.map(e=>`<article class="event-card"><span class="tag">${esc(e.category)}</span><h3>${esc(e.name)}</h3><p class="desc">${esc(e.description)}</p><div class="meta">📅 ${dateFmt(e.date)} • ${esc(e.time)}<br>📍 ${esc(e.venue)}</div><button class="btn primary" data-register="${Number(e.id)}">Register Now</button></article>`).join(''):`<div class="panel"><p>No events found.</p></div>`;const featured=events.find(e=>e.featured)||events[0];if(featured){$('heroTitle').textContent=featured.name;$('heroMeta').textContent=`${dateFmt(featured.date)} • ${featured.venue}`}
     else {
       $('heroTitle').textContent = 'No matching events';
       $('heroMeta').textContent = 'Try a different search or category.';
@@ -83,13 +84,13 @@ $('regForm').addEventListener('submit', async event => {
     button.disabled = false;
   }
 });
-async function login(){try{const d=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPass').value})});adminToken=d.token;localStorage.setItem('cc_admin_token',adminToken);showDashboard()}catch(e){$('loginMsg').textContent=e.message}}
+async function login(){try{const d=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('adminUser').value,password:$('adminPass').value})});adminToken=d.token;$('adminPass').value='';$('loginMsg').textContent='';showDashboard()}catch(e){$('loginMsg').textContent=e.message}}
 function showDashboard(){$('loginBox').classList.add('hidden');$('dashboard').classList.remove('hidden');loadAdminEvents();loadRegistrations();}
 let editableEvents = new Map();
 function editById(id) {
   if (editableEvents.has(id)) editEvent(editableEvents.get(id));
 }
-async function loadAdminEvents(){try{const events=await api('/api/events');editableEvents = new Map(events.map(event => [event.id, event]));$('adminEvents').innerHTML=events.map(e=>`<div class="admin-event"><div><h4>${esc(e.name)} ${e.featured?'⭐':''}</h4><small>${esc(e.category)} • ${dateFmt(e.date)} • ${esc(e.venue)}</small></div><div class="actions"><button class="btn ghost" onclick='editById(${Number(e.id)})'>Edit</button><button class="btn danger" onclick="deleteEvent(${e.id})">Delete</button></div></div>`).join('')}catch(e){if(e.message==='Unauthorized')logout()}}
+async function loadAdminEvents(){try{const events=await api('/api/events');editableEvents = new Map(events.map(event => [event.id, event]));$('adminEvents').innerHTML=events.map(e=>`<div class="admin-event"><div><h4>${esc(e.name)} ${e.featured?'⭐':''}</h4><small>${esc(e.category)} • ${dateFmt(e.date)} • ${esc(e.venue)}</small></div><div class="actions"><button class="btn ghost" data-edit="${Number(e.id)}">Edit</button><button class="btn danger" data-delete="${Number(e.id)}">Delete</button></div></div>`).join('')}catch(e){if(e.message==='Unauthorized')logout()}}
 function editEvent(e){$('eventId').value=e.id;$('eventName').value=e.name;$('eventCategory').value=e.category;$('eventDate').value=e.date;$('eventTime').value=e.time;$('eventVenue').value=e.venue;$('eventDescription').value=e.description;$('eventFeatured').checked=e.featured;$('formTitle').textContent='Edit Event';scrollTo({top:$('manage').offsetTop-80,behavior:'smooth'})}
 function resetForm(){$('eventForm').reset();$('eventId').value='';$('formTitle').textContent='Add Event'}
 $('eventForm').addEventListener('submit',async ev=>{ev.preventDefault();const id=$('eventId').value;const data={name:$('eventName').value,category:$('eventCategory').value,date:$('eventDate').value,time:$('eventTime').value,venue:$('eventVenue').value,description:$('eventDescription').value,featured:$('eventFeatured').checked};try{await api(id?'/api/admin/events/'+id:'/api/admin/events',{method:id?'PUT':'POST',headers:{'x-admin-token':adminToken},body:JSON.stringify(data)});resetForm();
@@ -125,7 +126,6 @@ function showTab(id,btn){document.querySelectorAll('.tab-panel').forEach(x=>x.cl
 async function logout() {
   const token = adminToken;
   if (!token) return;
-  localStorage.removeItem('cc_admin_token');
   adminToken = '';
   try {
     await api('/api/admin/logout', {method: 'POST', headers: {'x-admin-token': token}});
@@ -135,7 +135,31 @@ async function logout() {
     location.reload();
   }
 }
-loadEvents();if(adminToken)showDashboard();
+document.querySelector('.menu').addEventListener('click', () => document.querySelector('nav').classList.toggle('open'));
+document.querySelector('.close').addEventListener('click', closeModal);
+$('signIn').addEventListener('click', login);
+$('signOut').addEventListener('click', logout);
+$('clearEvent').addEventListener('click', resetForm);
+document.querySelectorAll('.dash-tabs .tab').forEach((button, i) =>
+  button.addEventListener('click', () => showTab(i ? 'registrations' : 'manage', button)));
+for (const [input, filter, refresh] of [
+  ['search', 'category', loadEvents], ['regSearch', 'regEvent', loadRegistrations]
+]) {
+  let timer;
+  $(input).addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(refresh, 250);
+  });
+  $(filter).addEventListener('change', () => refresh());
+}
+$('eventGrid').addEventListener('click', ({target}) => {
+  if (target.dataset.register) openRegistration(Number(target.dataset.register));
+});
+$('adminEvents').addEventListener('click', ({target}) => {
+  if (target.dataset.edit) editById(Number(target.dataset.edit));
+  if (target.dataset.delete) deleteEvent(Number(target.dataset.delete));
+});
+loadEvents();
 $('modal').addEventListener('keydown', event => {
   if (event.key === 'Escape') return closeModal();
   if (event.key !== 'Tab') return;

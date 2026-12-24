@@ -4,13 +4,52 @@ const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DB_FILE = process.env.CAMPUS_DB || path.join(__dirname, 'data', 'db.json');
+const seed = path.join(__dirname, 'data', 'db.json');
+const DB_FILE = process.env.CAMPUS_DB || path.join(__dirname, 'data', 'runtime.json');
+if (!process.env.CAMPUS_DB && !fs.existsSync(DB_FILE)) {
+  fs.writeFileSync(DB_FILE, fs.readFileSync(seed), {flag: 'wx', mode: 0o600});
+}
+
+// Single-process limits. When deployed behind a proxy, also limit traffic at the edge.
+function limitWrites(max, windowMs = 60000) {
+  const clients = new Map();
+  let reset = Date.now() + windowMs;
+  return (req, res, next) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+    const now = Date.now();
+    if (now >= reset) {
+      clients.clear();
+      reset = now + windowMs;
+    }
+    const count = clients.get(req.ip) || 0;
+    if (count >= max || (!count && clients.size >= 10000)) {
+      res.set('Retry-After', String(Math.ceil((reset - now) / 1000)));
+      return res.status(429).json({error: 'Too many requests. Please try again later.'});
+    }
+    clients.set(req.ip, count + 1);
+    next();
+  };
+}
+
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+  });
+  next();
+});
 
 app.use(['/api/admin', '/api/registrations'], (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
-app.use(express.json());
+app.use('/api/admin/login', limitWrites(15));
+app.use('/api/registrations', limitWrites(30));
+app.use(express.json({limit: '32kb'}));
 app.use(express.static(path.join(__dirname, 'public')));
 
 function readDB() {
@@ -89,7 +128,7 @@ app.post('/api/registrations', (req, res) => {
   res.status(201).json({message:'Registration successful', registration});
 });
 
-const {randomUUID} = require('node:crypto');
+const {randomUUID, timingSafeEqual, createHash} = require('node:crypto');
 const sessions = new Map();
 function issueSession() {
   const now = Date.now();
@@ -111,8 +150,12 @@ function admin(req, res, next) {
 app.post('/api/admin/login', (req, res) => {
   const { username, password } = req.body || {};
   const secret = process.env.CAMPUS_ADMIN_PASSWORD;
-  if (!secret) return res.status(503).json({error: 'Admin access is not configured'});
-  if (username === (process.env.CAMPUS_ADMIN_USER || 'admin') && password === secret) return res.json({token:issueSession()});
+  if (!secret || secret.trim().length < 16) return res.status(503).json({error: 'Admin access is not configured'});
+  const digest = value => createHash('sha256').update(value).digest();
+  if (typeof password === 'string' && timingSafeEqual(digest(password), digest(secret)) &&
+      username === (process.env.CAMPUS_ADMIN_USER || 'admin')) {
+    return res.json({token: issueSession()});
+  }
   res.status(401).json({error:'Invalid username or password'});
 });
 
