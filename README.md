@@ -25,8 +25,39 @@ A complete recruitment-task project built with Node.js, Express, HTML, CSS and v
    ```
 4. Open `http://localhost:3000`.
 
-## Demo admin login
-Username: `admin`
-Password: `admin123`
+## Admin setup
 
-For a real deployment, replace the demo authentication with hashed passwords, sessions/JWT, validation, CSRF protection and a production database.
+Set CAMPUS_ADMIN_PASSWORD before starting the server. There is no default password.
+The default username is admin. In PowerShell 7, use the following to avoid putting
+a password literal in shell history.
+
+```powershell
+$env:CAMPUS_ADMIN_PASSWORD = Read-Host "Local admin password" -MaskInput
+npm start
+```
+
+Close the shell when done. Without a password the public pages still work,
+but admin sign-in returns HTTP 503.
+
+Use the demo only on a trusted local machine with synthetic registrations.
+Keep passwords and registration data out of source control. Configure
+`CAMPUS_ADMIN_USER` and `CAMPUS_ADMIN_PASSWORD` through the environment.
+Restarting clears all sessions.
+Sign out revokes the current session when online. Tokens otherwise expire after eight hours.
+
+## Storage and recovery
+
+The default database is data/db.json. To work on a copy, set CAMPUS_DB to
+an existing JSON file with arrays named events and registrations. Stop the
+server before copying or restoring the file. Writes use a temporary sibling
+then rename, so the folder must be writable. Run a single server process.
+Before public deployment, use a managed datastore and a dedicated authentication
+service, HTTPS and rate limiting.
+
+## Verify changes
+
+Use Node 22 or newer. After npm install, run `node --test server.test.js`.
+The tests start a loopback server on a free port and use a temporary fixture.
+For browser checks, add two events, edit a title containing an apostrophe,
+register a synthetic attendee, filter the roster by event and search by name.
+Confirm that the event selection persists. Test Escape and Tab inside registration.
