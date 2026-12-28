@@ -119,3 +119,10 @@ test('repeated sign-in attempts are limited', async () => {
   for (let i = 0; i < 16; i++) result = await request('/admin/login', 'POST', {});
   assert.equal(result.status, 429);
 });
+
+test('nested links load the campus landing page', async () => {
+  const response = await fetch(new URL('/clubs/events', base));
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  assert.match(await response.text(), /<title>CampusConnect/);
+});

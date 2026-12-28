@@ -238,7 +238,7 @@ app.use((error, req, res, next) => {
   res.status(500).json({error: 'Unable to complete request'});
 });
 
-app.get('*', (req,res) => res.sendFile(path.join(__dirname,'public','index.html')));
+app.get(/^\/.*$/, (req,res) => res.sendFile(path.join(__dirname,'public','index.html')));
 module.exports = app;
 if (require.main === module) {
   app.listen(PORT, () => console.log('CampusConnect running on port ' + PORT));
