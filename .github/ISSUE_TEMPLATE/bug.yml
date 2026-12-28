@@ -1,0 +1,23 @@
+name: Reproducible bug
+description: Report unexpected behavior using sample data
+body:
+  - type: markdown
+    attributes:
+      value: Do not post passwords, private records or security reports in this public form.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use fictional events and temporary rosters. Cover both the same-event duplicate and a valid second event.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, browser or runtime, and version

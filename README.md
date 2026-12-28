@@ -1,5 +1,7 @@
 # CampusConnect — College Club Event Management Website
 
+[![Automated checks](https://github.com/rishabh7565/CampusConnect/actions/workflows/registration.yml/badge.svg?branch=main)](https://github.com/rishabh7565/CampusConnect/actions/workflows/registration.yml) · [Contribute](CONTRIBUTING.md) · [Try the sample-only registration demo](https://rishabh7565.github.io/campus/)
+
 A complete recruitment-task project built with Node.js, Express, HTML, CSS and vanilla JavaScript. Data is persisted in `data/runtime.json`, so no database setup is required.
 
 ## Registration walkthrough
@@ -69,3 +71,20 @@ The tests start a loopback server on a free port and use a temporary fixture.
 For browser checks, add two events, edit a title containing an apostrophe,
 register a synthetic attendee, filter the roster by event and search by name.
 Confirm that the event selection persists. Test Escape and Tab inside registration.
+
+## How the data moves
+
+```mermaid
+flowchart TD
+  A[Student browser] --> B[Express routes]
+  C[Club admin] --> D[Session checks]
+  D --> B
+  B --> E[Validation and duplicate checks]
+  E --> F[Local runtime JSON]
+```
+
+The portfolio sandbox simulates registration in memory. It never connects to the organizer roster.
+
+## Automated checks
+
+Open the [latest workflow](https://github.com/rishabh7565/CampusConnect/actions/workflows/registration.yml) and expand the test steps for coverage summaries. Coverage measures the code exercised by the tests. It does not guarantee correctness. Dependabot checks dependencies weekly. Review changes before merging.

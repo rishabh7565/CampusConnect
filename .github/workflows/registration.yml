@@ -19,4 +19,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: node --test server.test.js
+      - run: node --test --experimental-test-coverage server.test.js
