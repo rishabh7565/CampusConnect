@@ -2,6 +2,14 @@
 
 A complete recruitment-task project built with Node.js, Express, HTML, CSS and vanilla JavaScript. Data is persisted in `data/runtime.json`, so no database setup is required.
 
+## Registration walkthrough
+
+[<img src="docs/demo/preview.jpg" width="600" alt="Find Design Jam and register a sample student">](https://raw.githubusercontent.com/rishabh7565/CampusConnect/main/docs/demo/walkthrough.mp4)
+
+**[▶ Watch the 13-second demo](https://raw.githubusercontent.com/rishabh7565/CampusConnect/main/docs/demo/walkthrough.mp4)** · [Changelog](CHANGELOG.md)
+
+Find Design Jam and register a sample student. The recording uses sample data.
+
 ## Features
 - Responsive student-facing Home and Events pages
 - Club introduction and featured event
