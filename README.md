@@ -35,6 +35,17 @@ Find Design Jam and register a sample student. The recording uses sample data.
    ```
 4. Open `http://localhost:3000`.
 
+If port 3000 is in use, choose a different local port before starting the server:
+
+```powershell
+$env:PORT = "3001"
+npm start
+```
+
+Then visit `http://localhost:3001`. On macOS or Linux, use `PORT=3001 npm start`.
+
+To check that the local API is responding, open `/api/events` at the same address. It should return a JSON array of events; this endpoint does not require admin sign-in.
+
 ## Admin setup
 
 Set CAMPUS_ADMIN_PASSWORD before starting the server. Use a unique random value of at least 16 characters. Shorter passwords disable login. Refreshing the page signs you out of the interface.
@@ -46,7 +57,16 @@ $env:CAMPUS_ADMIN_PASSWORD = Read-Host "Local admin password" -MaskInput
 npm start
 ```
 
-Close the shell when done. Without a password the public pages still work,
+For Bash or Zsh on macOS or Linux:
+
+```bash
+read -rs -p 'Local admin password: ' CAMPUS_ADMIN_PASSWORD
+printf '\n'
+export CAMPUS_ADMIN_PASSWORD
+npm start
+```
+
+For Zsh, use `read -rs 'CAMPUS_ADMIN_PASSWORD?Local admin password: '` instead of Bash's `-p` form. Close the shell when done. Without a password the public pages still work,
 but admin sign-in returns HTTP 503.
 
 Use the demo only on a trusted local machine with synthetic registrations.
